@@ -1,0 +1,77 @@
+/* نسخهٔ محلی — ظاهر «فقط مشاهده» */
+
+/* کنترل‌هایی که در نسخهٔ محلی هیچ جایی ندارند: ثبت‌نام، ورود، وضعیت سرور،
+   انتخاب سبک صفحه (نوشتن در تنظیمات) و یادداشت مهمان. */
+#registerBtn,
+#loginBtn,
+#cloudPanel,
+#styleBar,
+#styleSelect,
+#guestNote {
+  display: none !important;
+}
+
+/* کادرهای محتوا فقط خواندنی‌اند؛ نشانگر «متن» و حاشیهٔ ویرایش هم نمی‌آید. */
+[data-local-mode] .editor,
+[data-local-mode] .cell-editor,
+[data-local-mode] .th-editor,
+[data-local-mode] .extra-cell-editor,
+[data-local-mode] .extra-th-editor {
+  cursor: default;
+}
+
+.local-badge {
+  position: fixed;
+  inset-block-end: 14px;
+  inset-inline-start: 14px;
+  z-index: 1040;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-inline-size: calc(100vw - 28px);
+  padding: 8px 14px;
+  border: 1px solid color-mix(in srgb, var(--primary, #0d6efd) 30%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface, #fff) 92%, transparent);
+  color: var(--ink, #10283d);
+  box-shadow: 0 8px 24px rgba(16, 40, 61, .16);
+  backdrop-filter: blur(6px);
+  font-family: inherit;
+  font-size: .78rem;
+  font-weight: 700;
+  line-height: 1.6;
+  pointer-events: none;
+  user-select: none;
+}
+
+.local-badge-dot {
+  inline-size: 9px;
+  block-size: 9px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #16a34a;
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, .18);
+}
+
+.local-badge-en { display: none; }
+.local-badge[data-lang="en"] .local-badge-fa { display: none; }
+.local-badge[data-lang="en"] .local-badge-en { display: inline; }
+
+body.dark-mode .local-badge {
+  border-color: rgba(255, 255, 255, .18);
+  background: rgba(22, 34, 48, .92);
+  color: #e6eef7;
+}
+
+@media (max-width: 575.98px) {
+  .local-badge {
+    inset-block-end: 8px;
+    inset-inline-start: 8px;
+    padding: 6px 10px;
+    font-size: .72rem;
+  }
+}
+
+@media print {
+  .local-badge { display: none !important; }
+}

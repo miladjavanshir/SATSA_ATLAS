@@ -8,8 +8,9 @@
 <title>کتاب دیجیتالی توانمندی‌های اعضای انجمن سازندگان تجهیزات صنعتی ایران</title>
 <!-- بارگذاری بوت‌استرپ ۵ (RTL / LTR پویا) -->
 <link id="bsCss" rel="stylesheet" href="bootstrap.rtl.min.css">
+<link rel="stylesheet" href="local-readonly.css">
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&family=Inter:wght@400;600;700&family=Roboto:wght@400;500;700&family=Open+Sans:wght@400;600;700&family=Poppins:wght@400;600;700&family=Lato:wght@400;700&family=Noto+Kufi+Arabic:wght@400;600;700&family=Noto+Naskh+Arabic:wght@400;600;700&family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Tajawal:wght@400;500;700&family=Almarai:wght@400;700;800&family=Noto+Nastaliq+Urdu:wght@400;600;700&display=swap');
+@import url('fonts/vazirmatn.css'); /* نسخهٔ محلی: قلم همراه بسته، بدون اینترنت */
 
 /* ---------- متغیرهای پایه (سبک ۱ — فیروزه‌ای حرفه‌ای) ---------- */
 :root{
@@ -2583,8 +2584,8 @@ html[dir="ltr"] input[type="text"],html[dir="ltr"] input:not([type]),html[dir="l
   </div>
 </div>
 
-<script src="supabase-js.js"></script>
-<script src="supabase.js"></script>
+<script src="data/snapshot.js"></script>
+<script src="local-readonly.js"></script>
 <script src="purify.min.js"></script>
 <script src="cloud.js"></script>
 <script src="source-format.js"></script>
@@ -2880,7 +2881,7 @@ const PAGE_COMPANIES = {
 };
 const companyOf=page=>PAGE_COMPANIES[Number(page)]||'';
 /* ---------- صفحات حذف‌شده: نه نمایش، نه دسترسی، نه ویرایش ---------- */
-const HIDDEN_PAGES=new Set([7]);
+const HIDDEN_PAGES=new Set(Array.isArray(window.LOCAL_HIDDEN_PAGES)&&window.LOCAL_HIDDEN_PAGES.length?window.LOCAL_HIDDEN_PAGES:[7]);
 const VISIBLE_PAGES=Array.from({length:TOTAL},(_,i)=>i+1).filter(n=>!HIDDEN_PAGES.has(n));
 const isHidden=page=>HIDDEN_PAGES.has(Number(page));
 const clampPage=value=>{const n=Math.max(1,Math.min(TOTAL,Math.round(Number(value)||1)));return isHidden(n)?(VISIBLE_PAGES.find(p=>p>n)??VISIBLE_PAGES[VISIBLE_PAGES.length-1]):n;};
@@ -2944,6 +2945,7 @@ function cloudMessage(state){
 }
 function renderCloudState(view=cloudView){
   cloudView=view;
+  if(window.LOCAL_MODE)return; /* نسخهٔ محلی: سروری وجود ندارد */
   const panel=$('#cloudPanel');if(!panel)return;
   panel.dataset.state=view.state;
   $('#cloudStatus').textContent=cloudMessage(view.state);
@@ -5198,7 +5200,7 @@ function readAllFromStore(store){
 }
 
 async function getRecord(id){return (await runRead(STORE,s=>s.get(Number(id))))||null;}
-async function allRecords(){return (await runRead(STORE,s=>readAllFromStore(s)))||[];}
+async function allRecords(){if(window.LOCAL_MODE&&window.LOCAL_RECORDS)return window.LOCAL_RECORDS();return (await runRead(STORE,s=>readAllFromStore(s)))||[];}
 async function putRecord(rec){await runWrite(STORE,s=>s.put(rec));}
 async function getAllUsers(){return (await runRead(USERS_STORE,s=>readAllFromStore(s)))||[];}
 async function getUserByEmail(email){
@@ -5311,7 +5313,7 @@ const IndustrialPhoto=(()=>{
   const MAX_BYTES=8*1024*1024,MIN_BYTES=12*1024,MIN_SIDE=200,MAX_SIDE=16384,MAX_PIXELS=64000000,MAX_ASPECT=4;
   const TOTAL_MS=20000,SERVER_MS=2500,MODEL_MS=18000,S=128,CACHE_MAX=8;
   const TYPES=Object.freeze(['image/jpeg','image/png','image/webp']);
-  const MODEL_URL='https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2/+esm';
+  const MODEL_URL=window.LOCAL_MODE?'':'https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2/+esm';
   const MODEL_ID='Xenova/clip-vit-base-patch16';
   const MODEL_ACCEPT=Object.freeze([
     'a real photo of industrial equipment, heavy machinery, CNC machines, industrial pumps, valves, compressors, turbines or boilers',
@@ -5345,6 +5347,7 @@ const IndustrialPhoto=(()=>{
   const MODEL_HOSTS=Object.freeze(['','https://hf-mirror.com']);
   async function ensureLib(){
     if(lib)return lib;
+    if(!MODEL_URL)throw Object.assign(new Error('local build: image check disabled'),{code:'local_mode'});
     lib=await import(MODEL_URL);
     try{if(lib.env)lib.env.allowLocalModels=false;}catch(_){}
     return lib;
@@ -6532,7 +6535,7 @@ function syncThemeHeaderPickers(){
   }catch(_){}
 }
 
-const isEditor=()=>!!(activeUser?.canEdit && BookCloud.sanitizerReady() && !pageLoading && Number(activeUser.pageNumber) === Number(current));
+const isEditor=()=>false; /* نسخهٔ محلی: فقط مشاهده و جست‌وجو */
 
 function applyPermissions(){
   const canEdit=isEditor();
@@ -6753,7 +6756,7 @@ async function loadPage(n,{persistState=true,quiet=false}={}){
   let legacy=null;try{legacy=await getRecord(n);}catch(_){}
   if(persistState)setAppState({lastPage:n}).catch(()=>{});
   let rec;
-  try{rec=await cloud.loadPage(n,legacy);}
+  try{rec=(window.LOCAL_MODE&&window.LOCAL_PAGE)?window.LOCAL_PAGE(n):await cloud.loadPage(n,legacy);}
   catch(error){lastLoadError=error;if(sequence===pageLoadSequence){pageLoading=false;applyPermissions();setStatus(currentLang==='en'?'Cannot load page':'دریافت صفحه ناموفق بود','error');toast(cloudErrorMessage(error));}return;}
   if(sequence!==pageLoadSequence||Number(current)!==n||activeUser?.id!==ownerId)return;
   if(quiet&&(dirty||editRevision!==revision))return;
@@ -10218,7 +10221,7 @@ async function search(){
   if(!q)return;
   let records=[];
   try{records=await allRecords();}catch(_){}
-  const remoteSearch=await cloud.searchPages(records);records=remoteSearch.records;
+  const remoteSearch=window.LOCAL_MODE?{online:true,records}:await cloud.searchPages(records);records=remoteSearch.records;
   if(!remoteSearch.online)toast(currentLang==='en'?'Server search unavailable; results include only cached pages and your local drafts.':'جست‌وجوی سرور در دسترس نیست؛ فقط صفحات کش‌شده و پیش‌نویس‌های محلی شما جست‌وجو شدند.');
   const byPage=new Map();
   records.forEach(r=>{if(r&&r.pageId!=null)byPage.set(Number(r.pageId),r)});
@@ -10563,7 +10566,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#results').class
       let remote={online:true,records:[]};
       if(scopes.equip||scopes.book||company){
         try{records=await allRecords();}catch(_){}
-        remote=await cloud.searchPages(records);
+        remote=window.LOCAL_MODE?{online:true,records}:await cloud.searchPages(records);
         records=remote.records;
         if(!remote.online)toast(isEn()?'Server search unavailable; results include only cached pages and your local drafts.':'جست‌وجوی سرور در دسترس نیست؛ فقط صفحات کش‌شده و پیش‌نویس‌های محلی شما جست‌وجو شدند.');
       }
@@ -12507,7 +12510,7 @@ async function apiFetch(path,opts={}){
   applyLanguage(currentLang,{persist:false});
   renderCloudState();
   document.documentElement.dataset.appReady='true';
-  if(startupAuthError)toast(authErrorMessage(startupAuthError));
+  if(startupAuthError&&!window.LOCAL_MODE)toast(authErrorMessage(startupAuthError));
 })();
 })();
 </script>
